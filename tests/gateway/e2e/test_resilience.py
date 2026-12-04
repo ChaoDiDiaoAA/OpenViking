@@ -394,6 +394,9 @@ def test_07_restart_without_aof_loses_capture_document_but_recreates_key(harness
     harness.kubectl("scale", "statefulset/redis", "--replicas=1")
     harness.kubectl("rollout", "status", "statefulset/redis", "--timeout=90s")
     assert harness.redis("DBSIZE") == "0"
+    # The Gateway Pod keeps credentials in its process cache for two seconds.
+    # Let the cached entry expire so the next chat must recreate it in Redis.
+    time.sleep(2)
     chat(harness, pod, "fresh-after-restart", [{"role": "user", "content": "recreated credential"}])
     assert credential_keys(harness, "key-a") and not document(harness, capture)
     assert all(
